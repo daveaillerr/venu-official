@@ -3,6 +3,7 @@
 # Venu
 
 **Show Up with Ease**
+
 Event discovery, instant registration, digital QR passes, and door check-in for independent event hosts.
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/docs)
@@ -15,294 +16,176 @@ Event discovery, instant registration, digital QR passes, and door check-in for 
 
 ---
 
-> A Next.js App Router application with a risograph-inspired editorial interface. Events, registrations, passes, and check-in records are stored in Supabase.
+## What Venu Is
+
+Venu is a small, self-contained event platform. It gives independent hosts — a promoter running a warehouse party, a gallery opening a show, a community group filling a room — a place to publish an event, collect registrations, hand each guest a pass, and check those guests in at the door.
+
+Most event tools are built for ticketing at scale: seat maps, payment processing, tiers, fees. Venu goes the other way. An event is a single page, registration is a name and an email, and the only thing the door needs is a QR code. A host can set it up in a few minutes and run it from a phone at the venue.
+
+The project is a Next.js App Router application with a risograph-inspired editorial interface. Events, registrations, passes, and check-in records live in Supabase.
 
 ---
 
-## Contents
+## The Problem It Solves
 
-| # | Category | Topics Covered | Files |
-|---|----------|----------------|-------|
-| 1 | [Public Pages](#public-pages) | Landing, event listing, registration, press kit | 15 |
-| 2 | [Host Console](#host-console) | Sign-in, dashboard, event builder, guest management, scanner | 16 |
-| 3 | [Tickets and Passes](#tickets-and-passes) | Digital pass, QR rendering, standalone pass route | 5 |
-| 4 | [API Routes](#api-routes) | Registration, check-in, event management, guest list | 7 |
-| 5 | [Component Library](#component-library) | Brand marks, illustrations, layout, UI primitives | 22 |
-| 6 | [Domain Libraries](#domain-libraries) | Supabase clients, email, validation, formatting, tests | 16 |
-| 7 | [Data and Types](#data-and-types) | Navigation configuration, domain types | 2 |
-| 8 | [Assets and Brand](#assets-and-brand) | Extracted PNG asset library and placement | 7 |
-| 9 | [Configuration](#configuration) | Build, lint, deployment, and design documentation | 9 |
+Running a small event usually means stitching together a sign-up form, a spreadsheet, a group chat, and a person at the door scrolling through names. That breaks down in predictable ways:
+
+- **Guests don't know what to bring.** A confirmation email is easy to lose, and a name on a list is easy to misspell.
+- **Hosts can't see the room.** Without a live count, it's hard to know how full the event is or who has already walked in.
+- **Check-in is slow.** Searching a list at the door creates a queue at exactly the wrong moment.
+- **Data is scattered.** The registration list, the pass, and the check-in record end up in different places.
+
+Venu keeps all four in one flow: the guest registers on the event page, receives a pass with a QR code and a short backup code, and the host scans or types that code at the door. Everything is recorded against the same event.
 
 ---
 
-## Public Pages
+## Who It Is For
 
-> Path: [`/src/app`](./src/app/) and [`/src/features`](./src/features/)
-
-Publicly accessible routes and the feature views that compose them. The landing page uses a floating pill navigation with in-page anchors and scroll-driven sections; all other pages use the shared site header. Each public route declares its own metadata and Open Graph tags.
-
-| File | Description |
-|------|-------------|
-| `app/page.tsx` | Landing page composition: hero, featured events, value strip, about, and newsletter |
-| `app/events/page.tsx` | Public event listing route |
-| `app/e/[slug]/page.tsx` | Event registration route with metadata derived from the event record |
-| `app/press-kit/page.tsx` | Brand kit: color swatches, mark anatomy, boilerplates, and usage rules |
-| `features/landing/Hero.tsx` | Sticky scroll-driven hero with reduced-motion fallback |
-| `features/landing/HeroTickets.tsx` | Layered ticket illustration used in the hero composition |
-| `features/landing/FeaturedEvents.tsx` | Lead poster plus secondary event cards with scroll transitions |
-| `features/landing/EventCard.tsx` | Event card with cover art, status, date, location, and accessible link labels |
-| `features/landing/EventPreviewDrawer.tsx` | Slide-over preview of an event before registration |
-| `features/landing/CategoryFilter.tsx` | Category filter control for the event grid |
-| `features/landing/ValueStrip.tsx` | "How it works" section covering registration and check-in |
-| `features/landing/AboutUs.tsx` | Editorial about section |
-| `features/landing/NewsletterCallout.tsx` | Newsletter prompt panel |
-| `features/events/EventsListView.tsx` | Client view for browsing and filtering open events |
-| `features/events/EventRegistrationView.tsx` | Split registration layout with fixed name and email fields, host-defined custom fields, duplicate detection, and instant pass reveal |
+- **Hosts** — promoters, galleries, community groups, and anyone running a small or invite-only event who wants a clean event page without ticketing overhead.
+- **Guests** — attendees who want to register in one step and keep a pass they can reopen later, without creating an account.
+- **Door staff** — people checking guests in on a phone or tablet at the venue, often on unreliable connectivity.
 
 ---
 
-## Host Console
+## How It Works
 
-> Path: [`/src/app`](./src/app/) and [`/src/features/host`](./src/features/host/)
+### For guests
 
-Authenticated host surfaces for creating events, managing guests, and operating door check-in. Sign-in uses Supabase email and password sessions; event management and guest data are scoped to the signed-in host.
+1. **Discover.** Guests browse open events and preview one before committing. Each event page carries the details that matter: when, where, who, and what to expect.
+2. **Register.** Registration asks for a name, an email, and any optional questions the host has added — a dietary note, a guest list, a session choice.
+3. **Receive a pass.** On success, the guest immediately sees a digital pass with a QR code for scanning and a short backup code for when a camera or screen won't work.
+4. **Keep it.** The same pass is emailed and lives at its own private link, so it can be reopened later without signing in.
 
-| File | Description |
-|------|-------------|
-| `app/login/page.tsx` | Host sign-in and account creation route |
-| `app/login/LoginForm.tsx` | Client sign-in and sign-up form with error states |
-| `app/dashboard/page.tsx` | Host dashboard route |
-| `app/create/page.tsx` | Event creation route |
-| `app/manage/[event_id]/page.tsx` | Event management route |
-| `app/manage/[event_id]/loading.tsx` | Route-level loading state for event management |
-| `app/scan/[event_id]/page.tsx` | Door scanner route for a specific event |
-| `app/scan/[event_id]/loading.tsx` | Route-level loading state for the scanner |
-| `app/scanner/page.tsx` | Scanner event picker route |
-| `features/host/DashboardView.tsx` | Summary metrics and event cards with links to public page, manage, and scanner |
-| `features/host/CreateEventView.tsx` | Event builder with live card preview and up to six custom registration fields |
-| `features/host/ManageEventView.tsx` | Guest search, CSV export, registration open/close toggle, inline editor, and stat cards |
-| `features/host/ScannerView.tsx` | Live headcount, code entry, recent check-ins, and `VALID` / `ALREADY_CHECKED_IN` / `NOT_APPROVED` / `INVALID` states |
-| `features/host/CameraScanner.tsx` | Camera-based QR decoding with `jsqr`; requires HTTPS or localhost |
-| `features/host/ScannerPickerView.tsx` | Event selection list for the scanner entry point |
-| `features/host/ThumbnailField.tsx` | Cover image field for uploaded or linked thumbnails |
+### For hosts
+
+1. **Sign in.** Hosts create an account and sign in with email and password; their events and guest data stay scoped to them.
+2. **Build an event.** The essentials plus a handful of optional registration questions, with a live preview of the card guests will see.
+3. **Manage guests.** Search, export, approve or decline pending registrations, and open or close registration.
+4. **Run the door.** Scan a QR code or type a backup code; see a live headcount and recent arrivals; get a clear result for every scan.
 
 ---
 
-## Tickets and Passes
+## The Ideas Behind It
 
-> Path: [`/src/app/pass`](./src/app/pass/), [`/src/features/tickets`](./src/features/tickets/), and [`/src/components/tickets`](./src/components/tickets/)
-
-Attendees receive a tokenized pass URL that renders independently of the event page. Each pass includes a QR code and a short backup code for manual check-in at the door.
-
-| File | Description |
-|------|-------------|
-| `app/pass/[ticket_token]/page.tsx` | Standalone pass route resolved from its token |
-| `app/pass/[ticket_token]/loading.tsx` | Route-level loading state for the pass |
-| `features/tickets/StandalonePassView.tsx` | Client view that fetches and renders a pass from its token |
-| `components/tickets/TicketPass.tsx` | Perforated ticket pass layout with semicircular notches and event details |
-| `components/ui/QrCodeBlock.tsx` | QR renderer using `#141414` modules on a `#FFFFFF` quiet zone |
+- **Zero setup, one step.** A host should publish without a wizard, and a guest should register without an account.
+- **One link per guest.** Passes are addressed by unguessable tokens rather than sequential IDs, so they are shareable yet not guessable.
+- **Two ways through the door.** QR first, backup code second. A scanner failure should never block a guest.
+- **Hosts own their data.** Event and guest records are scoped to the signed-in host, and guest operations check ownership.
+- **Registration can be gated.** Hosts can keep registration open, close it, or review registrations before approving them.
+- **Designed, not templated.** The risograph-inspired editorial interface is part of the product, not a skin over it.
+- **Venue-resilient.** Passes remain usable on poor connections, and check-in does not depend on a perfect camera.
+- **Motion is optional.** Scroll-driven effects respect reduced-motion preferences and degrade gracefully.
 
 ---
 
-## API Routes
+## Scope
 
-> Path: [`/src/app/api`](./src/app/api/)
+**In scope:** public event discovery and event pages, one-step registration with host-defined questions, tokenized passes with QR and backup codes, emailed passes, host authentication and event management, guest search and approval, and camera or manual check-in with live counts.
 
-Server-side endpoints backing registration, check-in, and host operations. Host endpoints require a signed-in session and restrict access to the events that account owns.
-
-| File | Description |
-|------|-------------|
-| `api/register/route.ts` | Registers an attendee, generates the pass, and sends the pass email |
-| `api/checkin/route.ts` | Validates a ticket token or backup code and records door check-in |
-| `api/events/route.ts` | Lists open events and creates new events for authenticated hosts |
-| `api/events/[id]/route.ts` | Fetches, updates, or deletes a single event for its owning host |
-| `api/events/[id]/guests/route.ts` | Paginated guest list with search for the owning host |
-| `api/events/[id]/guests/[token]/route.ts` | Approves or declines a pending registration |
-| `api/health/route.ts` | Service health and database connectivity check |
+**Out of scope:** payments, tiers, seat maps, multi-step registration wizards, mandatory attendee accounts, and large-scale analytics.
 
 ---
 
-## Component Library
+## How It Is Shaped
 
-> Path: [`/src/components`](./src/components/)
+Venu is organized around its three audiences rather than around technical layers.
 
-Shared presentational components. Brand marks, illustrations, layout chrome, and UI primitives are kept separate so feature views compose rather than duplicate them. Icons are drawn from `lucide-react`; no emoji are used in the interface.
+- **The public site** — discovery, event pages, and registration.
+- **The host console** — dashboard, event builder, guest list, and scanner entry.
+- **The pass** — a standalone, token-addressed artifact built to be scanned or screenshotted.
 
-| File | Description |
-|------|-------------|
-| `brand/VenuLogo.tsx` | Full wordmark component |
-| `brand/VenuMark.tsx` | Standalone mark used in compact and 404 contexts |
-| `illustrations/EventCover.tsx` | Generated fallback cover art for events without a thumbnail |
-| `illustrations/HeroTickets.tsx` | Ticket stack illustration |
-| `illustrations/PosterBackground.tsx` | Layered poster background for event cards |
-| `illustrations/Sparkle.tsx` | Decorative sparkle element |
-| `layout/SiteHeader.tsx` | Header used on all pages except the landing page |
-| `layout/LandingNav.tsx` | Floating pill navigation with in-page anchors and scroll progress |
-| `layout/AuthNav.tsx` | Session-aware sign-in or dashboard control |
-| `layout/SiteFooter.tsx` | Site footer |
-| `layout/MobileTabBar.tsx` | Bottom tab bar: Home, Events, Dashboard |
-| `layout/WindowFrame.tsx` | Framed page container used across the site |
-| `layout/RouteLoading.tsx` | Shared skeleton for route loading states |
-| `ui/Button.tsx` | Button variants and sizes |
-| `ui/Card.tsx` | Card surface with editorial borders |
-| `ui/ConfirmDialog.tsx` | Accessible confirmation dialog |
-| `ui/Drawer.tsx` | Slide-over drawer primitive |
-| `ui/Pill.tsx` | Status and category pill |
-| `ui/Reveal.tsx` | Scroll reveal wrapper respecting reduced motion |
-| `ui/ScrollProgressBar.tsx` | Reading progress rule |
-| `ui/Spinner.tsx` | Loading indicator |
-| `ui/VisuallyHidden.tsx` | Screen-reader-only text utility |
+Behind them is a small server layer for registration, check-in, event management, and guest lists. Shared components, domain helpers, and the type model are kept separate so views compose them instead of reimplementing logic, and business rules such as registration status live in tested helpers.
+
+The stack is intentionally modest: Next.js, React and TypeScript, Tailwind CSS for the editorial design tokens, Supabase for the database and host authentication, Brevo for pass email, and a browser-side QR reader for check-in — all able to run on free-tier serverless infrastructure with no server to maintain.
 
 ---
 
-## Domain Libraries
+## Design
 
-> Path: [`/src/lib`](./src/lib/)
+### Creative North Star: '90s Risograph Editorial & Tactile Print
 
-Framework-independent helpers, Supabase client factories, and unit-tested business logic. Test files run directly with Node's type stripping.
+Tactile, nostalgic, and effortlessly clear. Venu blends the zero-friction speed of modern event pages with the warmth of unbleached paper, soft risograph lavender color-blocking, classic OS browser window framing, and hand-drawn ink ticket illustrations. The interface should feel like receiving a physical indie print pass — never cluttered, never corporate.
 
-| File | Description |
-|------|-------------|
-| `supabase.ts` | Supabase client factories for browser, user-session, and server contexts |
-| `apiAuth.ts` | Host authentication, origin checks, token extraction, and query sanitization |
-| `brevo.ts` | Transactional pass email delivery |
-| `rateLimit.ts` | In-memory sliding-window rate limiter |
-| `validators.ts` | Shared input validation for events and registrations |
-| `eventRow.ts` | Mapping between database rows and domain events |
-| `publicEvents.ts` | Public event queries and filtering |
-| `registrationStatus.ts` | Registration status rules |
-| `hostStore.ts` | CSV export, slug generation, and registration gate helpers |
-| `format.ts` | Date, time, and label formatting |
-| `cn.ts` | Class name merge utility |
-| `useIsDesktop.ts` | Viewport hook used to gate scroll-driven sections |
-| `useSignedIn.ts` | Session state hook for navigation |
-| `hostStore.test.ts` | Unit tests for host helpers |
-| `registrationStatus.test.ts` | Unit tests for status transitions |
-| `security.test.ts` | Unit tests for authentication and sanitization helpers |
+**Brand identity**
 
----
+- **Name:** Venu
+- **Tagline:** *Show Up with Ease*
+- **Logo mark:** solid deep-charcoal perforated movie-ticket silhouette with a crisp white editorial serif **V**, paired with the bold serif **Venu** wordmark
 
-## Data and Types
+**Key characteristics**
 
-> Path: [`/src/data`](./src/data/) and [`/src/types`](./src/types/)
+- Warm off-white paper canvas paired with soft risograph lavender hero and callout blocks
+- Crisp 1px–1.5px charcoal ink borders framing cards, inputs, and desktop window shells
+- Split-column, Luma-inspired event pages that morph from a registration card to a scannable QR pass
 
-Static navigation configuration and the shared domain model used by API routes, feature views, and tests.
+### Colors
 
-| File | Description |
-|------|-------------|
-| `data/nav.ts` | Desktop, host, and mobile navigation items |
-| `types/event.ts` | `VenuEvent`, `Registration`, `FormField`, and check-in result types |
+Warm paper neutrals anchored by deep charcoal ink and soft lavender accents, with high-contrast semantic colors reserved strictly for door check-in feedback.
 
----
+| Token | Hex | Role |
+|-------|-----|------|
+| Charcoal Ink | `#141414` | Headings, structural borders, primary buttons, logo mark |
+| Risograph Lavender | `#DCD3F2` | Hero banners, newsletter and CTA strips, featured highlights |
+| Periwinkle Accent | `#9B8CE0` | Spot illustrations, ticket stubs, subtle interactive highlights |
+| Warm Cream Ticket | `#F5EEDB` | Layered ticket graphics and pass highlights |
+| Warm Paper Canvas | `#F8F6F0` | Main application background |
+| Pure White Surface | `#FFFFFF` | Floating cards, form inputs, date badges, QR containers |
+| Muted Slate | `#5C5B63` | Timestamps, venue metadata, subtitles, secondary labels |
+| Subtle Divider | `#D6D3C9` | Soft internal dividers and inactive pill borders |
+| Valid Check-In Mint | `#10B981` | Confirmed entry and active open-registration badges |
+| Duplicate Scan Amber | `#F59E0B` | Warning state for an already-scanned ticket |
+| Invalid Pass Crimson | `#EF4444` | Error state for unrecognized tokens or codes |
 
-## Assets and Brand
+**The High-Contrast QR Rule.** QR code containers must always render pure `#141414` modules on a `#FFFFFF` background with generous quiet-zone padding — never tinted with lavender or cream — so venue scanners read passes instantaneously.
 
-> Path: [`/public/assets/venu`](./public/assets/venu/)
+### Typography
 
-Transparent PNGs extracted from the original asset sheets and organized by role. The source sheets must not be overwritten; see [`DESIGN.md`](./DESIGN.md) for layout usage and color tokens.
+| Role | Font | Weight |
+|------|------|--------|
+| Display | 'Fraunces', 'Newsreader', Georgia, serif | 700 |
+| Body | 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif | 400 |
+| Monospace | 'JetBrains Mono', monospace | 600 |
 
-| Directory | Description |
-|-----------|-------------|
-| `textures/` | Halftone, checker, and diagonal-stripe paper textures |
-| `shapes/` | Circles, starbursts, waves, and abstract cloud forms |
-| `decorations/` | Stars, sparkles, arrows, and orbital linework |
-| `illustrations/` | Megaphone, rock hand, and stage-light illustrations |
-| `crowds/` | Crowd silhouettes in dark, purple, and heart variants |
-| `tickets/` | Ticket artwork used in hero and callout compositions |
-| `icons/` | Feature and social icons |
+High-contrast editorial serifs create bold, memorable headlines, while clean geometric sans-serifs keep forms, host controls, and mobile navigation effortless to scan. Display headlines run large with tight tracking; titles are used for section headers and modal titles; body text carries event descriptions and navigation; mono is reserved for backup codes, token snippets, and check-in timestamps.
 
----
+### Layout
 
-## Configuration
+Desktop views sit inside a classic OS/browser window frame with top-left window control dots and clean horizontal section dividers. Event detail pages use a two-column split: event media and details on the left, a sticky registration or pass card on the right. Mobile views feature a persistent bottom tab bar and full-bleed camera framing on the scanner.
 
-> Path: [repository root](./)
+### Elevation and Shapes
 
-Build, lint, deployment, and continuous integration configuration. The workflow runs a dependency audit, typecheck, lint, unit tests, and a production build on every push and pull request.
+Crisp ink outlines define hierarchy by default, with hard offset print shadows reserved for featured badges and interactive focal cards. Use clean 1px–1.5px charcoal borders to separate sections, inputs, and cards rather than blurry drop shadows.
 
-| File | Description |
-|------|-------------|
-| `package.json` | Scripts, dependencies, and the Node `>=22` engine requirement |
-| `next.config.ts` | Security headers and route-level caching rules |
-| `tsconfig.json` | Strict TypeScript configuration with `allowImportingTsExtensions` |
-| `eslint.config.mjs` | ESLint flat configuration for `src` |
-| `postcss.config.mjs` | PostCSS configuration for Tailwind v4 |
-| `vercel.json` | Scheduled health check |
-| `.github/workflows/security.yml` | Continuous integration: audit, typecheck, lint, unit tests, and build |
-| `DESIGN.md` | Visual system and design tokens |
-| `PRODUCT.md` | Product scope and user flows |
+Shapes are tactile and geometric: rounded rectangles for cards and inputs, full pills for category filters and circular arrow buttons, and notched perforated edges for digital ticket passes.
 
----
+### Components
 
-## Tools and Requirements
+- **Buttons:** primary uses solid charcoal ink with white text; secondary is outlined or transparent; circular icon buttons use a solid charcoal fill with a white directional arrow.
+- **Event cards:** charcoal border, rounded corners, cover thumbnail with a floating white date pill, title, category subtitle, and a circular arrow button.
+- **Filter pills:** full pills; the active pill uses a solid charcoal fill with white text, inactive pills use a white fill with a charcoal border.
+- **Registration form:** fixed name and email inputs plus host-configured fields, all styled with white fills, charcoal borders, and rounded corners.
+- **Ticket pass:** vertical card with semicircular side notches, a dashed divider, a high-contrast QR block, and a monospace backup-code badge.
+- **Scanner view:** high-contrast camera frame with corner brackets, a bottom drawer for manual backup-code entry, and full-width semantic result banners.
 
-| Tool | Version | Purpose |
-|------|---------|---------|
-| [Node.js](https://nodejs.org/) | >= 22 | Runtime and test execution with type stripping |
-| [npm](https://docs.npmjs.com/) | Bundled with Node 22 | Dependency installation via `package-lock.json` |
-| [Supabase](https://supabase.com/docs) | Hosted project or local stack | PostgreSQL database, authentication, and access policies |
-| [Brevo](https://developers.brevo.com/) | Account with API access | Transactional pass emails |
-| [Vercel](https://vercel.com/docs) | Optional | Hosting and scheduled health checks |
-| A camera-equipped device | Optional | Door scanning, requires HTTPS or localhost |
+### Do and Don't
 
-> The camera scanner uses `getUserMedia`, which browsers restrict to secure contexts. Use `https://` or `http://localhost` when testing check-in.
+**Do**
+
+- Keep QR code backgrounds pure white for reliable scanning in dark venues.
+- Preserve the serif display and geometric sans pairing across public and host views.
+- Keep custom registration forms compact and single-card.
+
+**Don't**
+
+- Add multi-step registration wizards or mandatory attendee logins.
+- Use soft blurry shadows where crisp charcoal borders belong.
+- Crowd the scanner screen with non-essential navigation or analytics.
 
 ---
 
-## Getting Started
+## Status
 
-1. Install [Node.js](https://nodejs.org/) 22 or newer.
-2. Clone the repository:
-
-   ```bash
-   git clone https://github.com/daveaillerr/venu.git
-   cd venu
-   ```
-
-3. Install dependencies:
-
-   ```bash
-   npm install
-   ```
-
-4. Create a Supabase project, provision the database tables required by the application, and configure access policies so that host records remain scoped to their owner.
-
-5. Create a `.env.local` file in the repository root with your own values for the variables listed below. No credentials are included in this repository.
-
-   ```bash
-   NEXT_PUBLIC_SUPABASE_URL=
-   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
-   SUPABASE_SECRET_KEY=
-   BREVO_API_KEY=
-   BREVO_FROM_EMAIL=
-   BREVO_FROM_NAME=
-   APP_URL=
-   NEXT_PUBLIC_APP_URL=
-   ```
-
-   Never commit `.env.local` or any file containing credentials.
-
-6. Start the development server:
-
-   ```bash
-   npm run dev
-   ```
-
-7. Open [http://localhost:3000](http://localhost:3000), then verify the project:
-
-   ```bash
-   npx tsc --noEmit
-   npm run lint
-   node --experimental-strip-types src/lib/hostStore.test.ts
-   node --experimental-strip-types src/lib/registrationStatus.test.ts
-   node --experimental-strip-types src/lib/security.test.ts
-   npm run build
-   ```
-
----
-
-## Deployment
-
-Deploy the application to any platform that supports Next.js. Configure the environment variables from the setup section in the hosting dashboard, keep the service key server-side only, and serve the site over HTTPS so the camera scanner can operate.
+Venu is an early-stage project. The product flow, brand identity, and design system are defined; the public site, host console, pass, and check-in flow are the core of the build.
 
 ---
 
