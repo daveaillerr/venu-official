@@ -18,7 +18,7 @@ Event discovery, instant registration, digital QR passes, and door check-in for 
 
 ## What Venu Is
 
-Venu is a small, self-contained event platform. It gives independent hosts — a promoter running a warehouse party, a gallery opening a show, a community group filling a room — a place to publish an event, collect registrations, hand each guest a pass, and check those guests in at the door.
+Venu is a small, self-contained event platform, currently built as an MVP. It gives independent hosts — a promoter running a warehouse party, a gallery opening a show, a community group filling a room — a place to publish an event, collect registrations, hand each guest a pass, and check those guests in at the door.
 
 Most event tools are built for ticketing at scale: seat maps, payment processing, tiers, fees. Venu goes the other way. An event is a single page, registration is a name and an email, and the only thing the door needs is a QR code. A host can set it up in a few minutes and run it from a phone at the venue.
 
@@ -185,7 +185,7 @@ Shapes are tactile and geometric: rounded rectangles for cards and inputs, full 
 
 ## Status
 
-Venu is an early-stage project. The product flow, brand identity, and design system are defined; the public site, host console, pass, and check-in flow are the core of the build.
+Venu is an early-stage, MVP-only project. The product flow, brand identity, and design system are defined; the public site, host console, pass, and check-in flow are the core of the build. Anything beyond that core — payments, tiers, seat maps, and similar — is intentionally out of scope for now.
 
 ---
 
